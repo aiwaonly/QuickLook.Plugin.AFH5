@@ -595,6 +595,15 @@ public sealed class PorousJump(string name, string id) : BoundaryBase(name, id)
 public sealed class Fan(string name, string id) : BoundaryBase(name, id)
 {
     public override string Type => "fan";
+
+    [BoundaryField("general")] public string? Dir { get; set; }
+    [BoundaryField("general")] public string? AverageDp { get; set; }
+    [BoundaryField("general")] public string? C { get; set; }
+    [BoundaryField("general")] public string? LimitRange { get; set; }
+    [BoundaryField("general")] public string? VMin { get; set; }
+    [BoundaryField("general")] public string? VMax { get; set; }
+    [BoundaryField("general")] public string? ProfileDp { get; set; }
+    [BoundaryField("general")] public string? DpProfile { get; set; }
 }
 
 public sealed class Radiator(string name, string id) : BoundaryBase(name, id)

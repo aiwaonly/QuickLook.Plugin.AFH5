@@ -158,6 +158,19 @@ public static partial class CaseReader
                 {
                     // (key (constant . 0) (profile "" "")) and similar selections.
                     var selection = Sexp.Elements(parts[1]);
+
+                    // (c (polynomial piecewise-polynomial normal-velocity ...))
+                    if (selection.Count >= 2 && Sexp.Text(selection[0]) == "polynomial")
+                    {
+                        return ReadPolynomialSetting(selection);
+                    }
+
+                    // (key (profile "udf" "name")): an expression-valued selection.
+                    if (selection.Count == 3 && Sexp.Text(selection[0]) == "profile")
+                    {
+                        return $"profile/{Sexp.Text(selection[1])}/{Sexp.Text(selection[2])}";
+                    }
+
                     if (selection.Count >= 3 && Sexp.IsDot(selection[1]))
                     {
                         return $"{Sexp.Text(selection[0])}/{Sexp.Text(selection[2])}";
@@ -169,6 +182,54 @@ public static partial class CaseReader
                     return values.Count == 1 ? values[0] : string.Join(" ", values);
                 }
         }
+    }
+
+    /// <summary>
+    /// Polynomial-valued boundary settings:
+    /// (polynomial piecewise-linear &lt;term&gt; (x . y) ...),
+    /// (polynomial piecewise-polynomial &lt;term&gt; (x y ...) ...) and
+    /// (polynomial &lt;term&gt; c0 c1 ...).
+    /// </summary>
+    private static object ReadPolynomialSetting(List<object> selection)
+    {
+        if (selection.Count >= 3)
+        {
+            var form = Sexp.Text(selection[1]);
+            if (form is "piecewise-linear" or "piecewise-polynomial")
+            {
+                var entries = new List<object>();
+                foreach (var item in selection.Skip(3))
+                {
+                    var points = Sexp.Elements(item);
+                    if (form == "piecewise-linear")
+                    {
+                        // (x . y) arrives as [x, '.', y].
+                        if (points.Count >= 3)
+                        {
+                            entries.Add($"{Sexp.Text(points[0])}, {Sexp.Text(points[2])}");
+                        }
+                    }
+                    else
+                    {
+                        entries.Add(string.Join(", ", points.Select(Sexp.Text)));
+                    }
+                }
+
+                return new Dictionary<string, object>(StringComparer.Ordinal)
+                {
+                    [$"{form}/{Sexp.Text(selection[2])}"] = entries,
+                };
+            }
+        }
+
+        var terms = selection.Count > 2
+            ? string.Join(", ", selection.Skip(2).Select(Sexp.Text))
+            : string.Empty;
+
+        return new Dictionary<string, object>(StringComparer.Ordinal)
+        {
+            [$"polynomial/{Sexp.Text(selection[1])}"] = terms,
+        };
     }
 
     private static object ReadSourceTerms(List<object> parts)
@@ -257,6 +318,7 @@ public static partial class CaseReader
         FilterReverseFlow(data);
         FilterRadiation(data, boundary, radModel);
         FilterThermalBC(data, boundary);
+        FilterFan(data, boundary);
 
         // _group_by_category
         var fields = BoundaryFields(boundary.GetType());
@@ -503,6 +565,34 @@ public static partial class CaseReader
             {
                 data.Remove("material");
             }
+        }
+    }
+
+    /// <summary>
+    /// Drops Fan settings that the active switches make irrelevant: the dp profile
+    /// replaces the polynomial curve, and the velocity range only applies on the
+    /// curve when <c>limit_range</c> is on.
+    /// </summary>
+    private static void FilterFan(Dictionary<string, object> data, IBoundary boundary)
+    {
+        if (boundary is not Fan)
+        {
+            return;
+        }
+
+        if (AsText(data, "profile_dp") == "#f")
+        {
+            data.Remove("profile_dp");
+            data.Remove("dp_profile");
+            if (AsText(data, "limit_range") == "#f")
+            {
+                data.Remove("v_min");
+                data.Remove("v_max");
+            }
+        }
+        else
+        {
+            Remove(data, "average_dp", "c", "limit_range", "v_min", "v_max");
         }
     }
 
