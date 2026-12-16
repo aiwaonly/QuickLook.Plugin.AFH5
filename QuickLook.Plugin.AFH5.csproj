@@ -41,6 +41,6 @@
     <ItemGroup>
         <PackageReference Include="HelixToolkit.Wpf" Version="2.27.3" />
         <PackageReference Include="PureHDF" Version="1.0.1" />
-        <PackageReference Include="QuickLook.Common" Version="4.5.0" />
+        <PackageReference Include="QuickLook.Common" Version="4.6.0" />
     </ItemGroup>
 </Project>
