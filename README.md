@@ -65,6 +65,10 @@ The plugin renders the case settings as indented JSON. It currently reads:
 4. Restart QuickLook.
 5. Select the cas.h5/msh.h5 file and press `Spacebar`.
 
+## Links
+
+[cffview](https://github.com/aiwaonly/cffview): A Python CLI tool to view Ansys Fluent .cas.h5/.msh.h5/.dat.h5 files without opening Fluent.
+
 ## License
 
 [MIT](./LICENSE)
