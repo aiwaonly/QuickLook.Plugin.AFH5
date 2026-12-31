@@ -88,7 +88,7 @@ public static partial class CaseReader
     [
         ("rp-lam?", "lam"), ("rp-ke?", "ke"), ("rp-kw?", "kw"), ("rp-sa?", "sa"),
         ("sg-rsm?", "rsm"), ("rp-les?", "les"), ("rp-des?", "des"),
-        ("rp-kklw", "kklw"), ("rp-v2f?", "v2f"),
+        ("rp-kklw?", "kklw"), ("rp-v2f?", "v2f"),
     ];
 
     private static readonly (string Key, string Value)[] RadiationModelKeys =

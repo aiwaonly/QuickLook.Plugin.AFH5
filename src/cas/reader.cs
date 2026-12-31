@@ -350,13 +350,13 @@ public static partial class CaseReader
             }
 
             var implicitRelax = RelaxationFactors(general, implicitPrefix);
-            foreach (var equation in new[] { "pressure", "mom", "temperature", "k", "omega", "epsilon", "turb-viscosity" })
+            foreach (var equation in new[] { "pressure", "mom", "temperature", "k", "omega", "epsilon" })
             {
                 controls[equation] = implicitRelax.TryGetValue(equation, out var value) ? value : string.Empty;
             }
 
             var explicitRelax = RelaxationFactors(general, explicitPrefix);
-            foreach (var equation in new[] { "density", "body-force", "disco" })
+            foreach (var equation in new[] { "density", "body-force", "disco", "turb-viscosity" })
             {
                 controls[equation] = explicitRelax.TryGetValue(equation, out var value) ? value : string.Empty;
             }

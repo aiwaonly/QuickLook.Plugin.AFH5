@@ -309,13 +309,13 @@ public static partial class CaseReader
         MapConstants(data);
         data["id_"] = boundary.Id;
 
-        FilterSources(data);
+        FilterSources(data, boundary);
         FilterPorous(data, boundary);
-        FilterVelocitySpec(data);
-        FilterTurbulence(data, turbModel);
-        FilterFlowSpec(data);
+        FilterVelocitySpec(data, boundary);
+        FilterTurbulence(data, boundary, turbModel);
+        FilterFlowSpec(data, boundary);
         FilterDirectionSpec(data, boundary);
-        FilterReverseFlow(data);
+        FilterReverseFlow(data, boundary);
         FilterRadiation(data, boundary, radModel);
         FilterThermalBC(data, boundary);
         FilterFan(data, boundary);
@@ -368,8 +368,13 @@ public static partial class CaseReader
         }
     }
 
-    private static void FilterSources(Dictionary<string, object> data)
+    private static void FilterSources(Dictionary<string, object> data, IBoundary boundary)
     {
+        if (boundary is not (Fluid or Solid))
+        {
+            return;
+        }
+
         if (AsText(data, "sources") == "#f")
         {
             data.Remove("source_terms");
@@ -378,14 +383,24 @@ public static partial class CaseReader
 
     private static void FilterPorous(Dictionary<string, object> data, IBoundary boundary)
     {
+        if (boundary is not Fluid)
+        {
+            return;
+        }
+
         if (AsText(data, "porous") == "#f")
         {
             RemoveGroup(data, boundary, "porous-zone");
         }
     }
 
-    private static void FilterVelocitySpec(Dictionary<string, object> data)
+    private static void FilterVelocitySpec(Dictionary<string, object> data, IBoundary boundary)
     {
+        if (boundary is not VelocityInlet)
+        {
+            return;
+        }
+
         switch (AsText(data, "velocity_spec"))
         {
             case "Magnitude and Direction":
@@ -407,8 +422,13 @@ public static partial class CaseReader
         }
     }
 
-    private static void FilterTurbulence(Dictionary<string, object> data, string turbModel)
+    private static void FilterTurbulence(Dictionary<string, object> data, IBoundary boundary, string turbModel)
     {
+        if (boundary is not (VelocityInlet or MassFlowInlet or PressureInlet or PressureOutlet or PressureFarField))
+        {
+            return;
+        }
+
         if (turbModel is "inviscid" or "lam")
         {
             foreach (var key in new[]
@@ -440,8 +460,13 @@ public static partial class CaseReader
         }
     }
 
-    private static void FilterFlowSpec(Dictionary<string, object> data)
+    private static void FilterFlowSpec(Dictionary<string, object> data, IBoundary boundary)
     {
+        if (boundary is not (MassFlowInlet or MassFlowOutlet))
+        {
+            return;
+        }
+
         switch (AsText(data, "flow_spec"))
         {
             case "Mass Flow Rate":
@@ -490,8 +515,13 @@ public static partial class CaseReader
         }
     }
 
-    private static void FilterReverseFlow(Dictionary<string, object> data)
+    private static void FilterReverseFlow(Dictionary<string, object> data, IBoundary boundary)
     {
+        if (boundary is not (PressureInlet or PressureOutlet))
+        {
+            return;
+        }
+
         if (AsText(data, "prevent_reverse_flow") != "#t")
         {
             return;
@@ -530,6 +560,11 @@ public static partial class CaseReader
 
     private static void FilterThermalBC(Dictionary<string, object> data, IBoundary boundary)
     {
+        if (boundary is not Wall)
+        {
+            return;
+        }
+
         switch (AsText(data, "thermal_bc"))
         {
             case "Temperature":
@@ -561,10 +596,7 @@ public static partial class CaseReader
         {
             data.Remove("d");
             data.Remove("q_dot");
-            if (boundary is Wall)
-            {
-                data.Remove("material");
-            }
+            data.Remove("material");
         }
     }
 

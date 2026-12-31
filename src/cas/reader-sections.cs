@@ -745,6 +745,55 @@ public static partial class CaseReader
                             };
                         }
                         break;
+                    case "plot-direction" when parts.Count >= 2:
+                        {
+                            var components = new Dictionary<string, object>(StringComparer.Ordinal);
+                            foreach (var component in parts.Skip(2))
+                            {
+                                var componentFields = Sexp.Elements(component);
+                                if (componentFields.Count >= 3)
+                                {
+                                    components[Sexp.Text(componentFields[0])] = Sexp.Text(componentFields[2]);
+                                }
+                            }
+                            properties[propertyName] = new Dictionary<string, object>(StringComparer.Ordinal)
+                            {
+                                ["plot-direction"] = Sexp.Text(parts[1]),
+                                ["components"] = components,
+                            };
+                        }
+                        break;
+                    case "axes" when parts.Count == 6:
+                        {
+                            var numbers = Sexp.Elements(parts[1]);
+                            var rules = Sexp.Elements(parts[2]);
+                            var logScale = Sexp.Elements(parts[3]);
+                            var autoScale = Sexp.Elements(parts[4]);
+                            var labels = Sexp.Elements(parts[5]);
+                            if (numbers.Count > 0 && rules.Count > 0 && logScale.Count > 0
+                                && autoScale.Count > 0 && labels.Count > 0)
+                            {
+                                var ruleMap = new Dictionary<string, object>(StringComparer.Ordinal);
+                                foreach (var rule in rules.Skip(1))
+                                {
+                                    var ruleFields = Sexp.Elements(rule);
+                                    if (ruleFields.Count > 0)
+                                    {
+                                        ruleMap[Sexp.Text(ruleFields[0])] = BindingMap(ruleFields.Skip(1));
+                                    }
+                                }
+
+                                properties[propertyName] = new Dictionary<string, object>(StringComparer.Ordinal)
+                                {
+                                    [Sexp.Text(numbers[0])] = BindingMap(numbers.Skip(1)),
+                                    [Sexp.Text(rules[0])] = ruleMap,
+                                    [Sexp.Text(logScale[0])] = BindingMap(logScale.Skip(1)),
+                                    [Sexp.Text(autoScale[0])] = BindingMap(autoScale.Skip(1)),
+                                    [Sexp.Text(labels[0])] = BindingMap(labels.Skip(1)),
+                                };
+                            }
+                        }
+                        break;
                     case "scale":
                     case "vector-opt":
                     case "color-map":
@@ -757,6 +806,20 @@ public static partial class CaseReader
                             {
                                 var valueParts = Sexp.Elements(value);
                                 if (valueParts.Count >= 3 && Sexp.IsDot(valueParts[1]))
+                                {
+                                    values[Sexp.Text(valueParts[0])] = Sexp.Text(valueParts[2]);
+                                }
+                            }
+                            properties[propertyName] = values;
+                        }
+                        break;
+                    case "options" when key == "xy-plot":
+                        {
+                            var values = new Dictionary<string, object>(StringComparer.Ordinal);
+                            foreach (var value in parts.Skip(1))
+                            {
+                                var valueParts = Sexp.Elements(value);
+                                if (valueParts.Count >= 3)
                                 {
                                     values[Sexp.Text(valueParts[0])] = Sexp.Text(valueParts[2]);
                                 }
@@ -784,6 +847,21 @@ public static partial class CaseReader
     {
         var index = value.LastIndexOf('-');
         return index >= 0 ? value.Substring(index + 1) : value;
+    }
+
+    /// <summary>A list of (name . value) bindings as a name-to-value map.</summary>
+    private static Dictionary<string, object> BindingMap(IEnumerable<object> values)
+    {
+        var result = new Dictionary<string, object>(StringComparer.Ordinal);
+        foreach (var value in values)
+        {
+            var parts = Sexp.Elements(value);
+            if (parts.Count >= 3)
+            {
+                result[Sexp.Text(parts[0])] = Sexp.Text(parts[2]);
+            }
+        }
+        return result;
     }
 
     // --------------------------------------------------------------- parameters
